@@ -201,6 +201,45 @@
 
         // Initialize the table header and body based on the default view
         updateTableHeader();
+
+        // Fart sound Easter egg: type "fart" in the search bar
+        let fartBuffer = '';
+        document.getElementById('searchBar').addEventListener('keydown', function(e) {
+            fartBuffer = (fartBuffer + e.key).slice(-4);
+            if (fartBuffer === 'fart') {
+                playFartSound();
+            }
+        });
+
+        function playFartSound() {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const duration = 0.6 + Math.random() * 0.4;
+            const bufferSize = ctx.sampleRate * duration;
+            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+
+            // Generate brown noise modulated to sound like a fart
+            let lastOut = 0;
+            for (let i = 0; i < bufferSize; i++) {
+                const t = i / ctx.sampleRate;
+                const envelope = Math.pow(Math.sin(Math.PI * t / duration), 0.4) * Math.exp(-3 * t / duration);
+                const white = Math.random() * 2 - 1;
+                lastOut = (lastOut + 0.02 * white) / 1.02;
+                const rumble = Math.sin(2 * Math.PI * (30 + 20 * Math.exp(-5 * t / duration)) * t);
+                data[i] = (lastOut * 3.5 + rumble * 0.15) * envelope * 0.9;
+            }
+
+            const source = ctx.createBufferSource();
+            source.buffer = buffer;
+
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 400;
+
+            source.connect(filter);
+            filter.connect(ctx.destination);
+            source.start();
+        }
     </script>
 
 </body>
